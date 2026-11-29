@@ -1,0 +1,35 @@
+{
+  "best_model": "RidgeBaseline",
+  "features": [
+    "total_pings",
+    "dpi",
+    "mean_dwell_minutes",
+    "footfall_volatility_index",
+    "weekend_uplift_ratio",
+    "peak_hour_concentration",
+    "evening_dominance_score",
+    "same_category_competitors",
+    "competitor_density_score",
+    "catchment_efficiency",
+    "repeat_visitor_ratio",
+    "primary_radius_m",
+    "rating"
+  ],
+  "cv_comparison": {
+    "RidgeBaseline": {
+      "cv_rmse": 6.527,
+      "cv_mae": 5.232,
+      "cv_r2": 0.543
+    },
+    "RandomForest": {
+      "cv_rmse": 9.262,
+      "cv_mae": 8.107,
+      "cv_r2": 0.08
+    },
+    "GradientBoosting": {
+      "cv_rmse": 9.432,
+      "cv_mae": 8.635,
+      "cv_r2": 0.046
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "best_model": "RandomForest",
+  "train_rows": 234,
+  "test_rows": 78,
+  "features": [
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "sin_hour",
+    "cos_hour",
+    "lag_1h",
+    "lag_24h",
+    "rolling_mean_6h",
+    "rolling_mean_24h"
+  ],
+  "test_comparison": {
+    "RidgeBaseline": {
+      "test_rmse": 6.072,
+      "test_mae": 4.807,
+      "test_r2": 0.837,
+      "test_mape_pct": 58.78
+    },
+    "RandomForest": {
+      "test_rmse": 5.299,
+      "test_mae": 3.78,
+      "test_r2": 0.876,
+      "test_mape_pct": 32.38
+    },
+    "GradientBoosting": {
+      "test_rmse": 5.455,
+      "test_mae": 4.069,
+      "test_r2": 0.868,
+      "test_mape_pct": 34.54
+    }
+  },
+  "sample_predictions": [
+    {
+      "timestamp": "2026-11-11 18:00",
+      "actual": 25.0,
+      "predicted": 33.64
+    },
+    {
+      "timestamp": "2026-11-11 19:00",
+      "actual": 38.0,
+      "predicted": 36.88
+    },
+    {
+      "timestamp": "2026-11-11 20:00",
+      "actual": 32.0,
+      "predicted": 34.24
+    },
+    {
+      "timestamp": "2026-11-11 21:00",
+      "actual": 22.0,
+      "predicted": 24.01
+    },
+    {
+      "timestamp": "2026-11-11 22:00",
+      "actual": 9.0,
+      "predicted": 17.13
+    },
+    {
+      "timestamp": "2026-11-11 23:00",
+      "actual": 2.0,
+      "predicted": 5.57
+    },
+    {
+      "timestamp": "2026-11-12 00:00",
+      "actual": 4.0,
+      "predicted": 0.76
+    },
+    {
+      "timestamp": "2026-11-12 01:00",
+      "actual": 0.0,
+      "predicted": 0.65
+    },
+    {
+      "timestamp": "2026-11-12 02:00",
+      "actual": 2.0,
+      "predicted": 0.54
+    },
+    {
+      "timestamp": "2026-11-12 03:00",
+      "actual": 0.0,
+      "predicted": 0.56
+    },
+    {
+      "timestamp": "2026-11-12 04:00",
+      "actual": 1.0,
+      "predicted": 1.88
+    },
+    {
+      "timestamp": "2026-11-12 05:00",
+      "actual": 3.0,
+      "predicted": 2.27
+    },
+    {
+      "timestamp": "2026-11-12 06:00",
+      "actual": 2.0,
+      "predicted": 5.29
+    },
+    {
+      "timestamp": "2026-11-12 07:00",
+      "actual": 14.0,
+      "predicted": 12.66
+    },
+    {
+      "timestamp": "2026-11-12 08:00",
+      "actual": 27.0,
+      "predicted": 23.25
+    },
+    {
+      "timestamp": "2026-11-12 09:00",
+      "actual": 15.0,
+      "predicted": 21.31
+    },
+    {
+      "timestamp": "2026-11-12 10:00",
+      "actual": 22.0,
+      "predicted": 19.92
+    },
+    {
+      "timestamp": "2026-11-12 11:00",
+      "actual": 27.0,
+      "predicted": 24.62
+    },
+    {
+      "timestamp": "2026-11-12 12:00",
+      "actual": 31.0,
+      "predicted": 28.28
+    },
+    {
+      "timestamp": "2026-11-12 13:00",
+      "actual": 28.0,
+      "predicted": 26.73
+    },
+    {
+      "timestamp": "2026-11-12 14:00",
+      "actual": 24.0,
+      "predicted": 24.0
+    },
+    {
+      "timestamp": "2026-11-12 15:00",
+      "actual": 21.0,
+      "predicted": 22.65
+    },
+    {
+      "timestamp": "2026-11-12 16:00",
+      "actual": 23.0,
+      "predicted": 23.35
+    },
+    {
+      "timestamp": "2026-11-12 17:00",
+      "actual": 26.0,
+      "predicted": 29.41
+    }
+  ]
+}
