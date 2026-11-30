@@ -1,0 +1,297 @@
+{
+  "project": "GeoPulse",
+  "generated_at": "2026-11-30T23:53:31.513993",
+  "suitability_model_evaluation": {
+    "best_model": "RidgeBaseline",
+    "attribution_method": "Exact Linear SHAP",
+    "base_value": 48.727,
+    "cv_comparison": {
+      "RidgeBaseline": {
+        "cv_rmse": 6.527,
+        "cv_mae": 5.232,
+        "cv_r2": 0.543
+      },
+      "RandomForest": {
+        "cv_rmse": 9.262,
+        "cv_mae": 8.107,
+        "cv_r2": 0.08
+      },
+      "GradientBoosting": {
+        "cv_rmse": 9.432,
+        "cv_mae": 8.635,
+        "cv_r2": 0.046
+      }
+    },
+    "global_shap_importance": [
+      {
+        "feature": "catchment_efficiency",
+        "mean_abs_shap": 3.571
+      },
+      {
+        "feature": "dpi",
+        "mean_abs_shap": 3.228
+      },
+      {
+        "feature": "total_pings",
+        "mean_abs_shap": 2.471
+      },
+      {
+        "feature": "repeat_visitor_ratio",
+        "mean_abs_shap": 2.423
+      },
+      {
+        "feature": "weekend_uplift_ratio",
+        "mean_abs_shap": 2.073
+      },
+      {
+        "feature": "evening_dominance_score",
+        "mean_abs_shap": 1.598
+      },
+      {
+        "feature": "footfall_volatility_index",
+        "mean_abs_shap": 1.55
+      },
+      {
+        "feature": "mean_dwell_minutes",
+        "mean_abs_shap": 1.283
+      },
+      {
+        "feature": "primary_radius_m",
+        "mean_abs_shap": 1.276
+      },
+      {
+        "feature": "same_category_competitors",
+        "mean_abs_shap": 1.019
+      },
+      {
+        "feature": "competitor_density_score",
+        "mean_abs_shap": 0.682
+      },
+      {
+        "feature": "rating",
+        "mean_abs_shap": 0.619
+      },
+      {
+        "feature": "peak_hour_concentration",
+        "mean_abs_shap": 0.254
+      }
+    ],
+    "top_3_site_explanations": [
+      {
+        "poi_id": "osm_blr_002",
+        "name": "Blue Tokai Coffee Roasters Koramangala",
+        "actual_score": 69.3,
+        "predicted_score": 67.12,
+        "base_value": 48.73,
+        "top_drivers": [
+          {
+            "feature": "total_pings",
+            "contribution": 6.48
+          },
+          {
+            "feature": "weekend_uplift_ratio",
+            "contribution": 3.468
+          },
+          {
+            "feature": "repeat_visitor_ratio",
+            "contribution": 3.125
+          },
+          {
+            "feature": "catchment_efficiency",
+            "contribution": 1.82
+          },
+          {
+            "feature": "footfall_volatility_index",
+            "contribution": 1.419
+          }
+        ],
+        "all_contributions": {
+          "total_pings": 6.48,
+          "dpi": -0.342,
+          "mean_dwell_minutes": -0.604,
+          "footfall_volatility_index": 1.419,
+          "weekend_uplift_ratio": 3.468,
+          "peak_hour_concentration": -0.118,
+          "evening_dominance_score": 0.971,
+          "same_category_competitors": 1.274,
+          "competitor_density_score": 0.162,
+          "catchment_efficiency": 1.82,
+          "repeat_visitor_ratio": 3.125,
+          "primary_radius_m": -0.192,
+          "rating": 0.929
+        }
+      },
+      {
+        "poi_id": "osm_blr_014",
+        "name": "Reliance Digital Indiranagar",
+        "actual_score": 58.8,
+        "predicted_score": 58.15,
+        "base_value": 48.73,
+        "top_drivers": [
+          {
+            "feature": "dpi",
+            "contribution": 6.472
+          },
+          {
+            "feature": "catchment_efficiency",
+            "contribution": 4.387
+          },
+          {
+            "feature": "evening_dominance_score",
+            "contribution": -4.053
+          },
+          {
+            "feature": "mean_dwell_minutes",
+            "contribution": 2.298
+          },
+          {
+            "feature": "weekend_uplift_ratio",
+            "contribution": 2.267
+          }
+        ],
+        "all_contributions": {
+          "total_pings": -0.354,
+          "dpi": 6.472,
+          "mean_dwell_minutes": 2.298,
+          "footfall_volatility_index": -0.268,
+          "weekend_uplift_ratio": 2.267,
+          "peak_hour_concentration": 0.602,
+          "evening_dominance_score": -4.053,
+          "same_category_competitors": -0.849,
+          "competitor_density_score": -0.568,
+          "catchment_efficiency": 4.387,
+          "repeat_visitor_ratio": 0.016,
+          "primary_radius_m": 0.404,
+          "rating": -0.929
+        }
+      },
+      {
+        "poi_id": "osm_blr_013",
+        "name": "Uniqlo 100 Feet Road Indiranagar",
+        "actual_score": 56.2,
+        "predicted_score": 57.15,
+        "base_value": 48.73,
+        "top_drivers": [
+          {
+            "feature": "catchment_efficiency",
+            "contribution": 3.792
+          },
+          {
+            "feature": "dpi",
+            "contribution": 3.241
+          },
+          {
+            "feature": "total_pings",
+            "contribution": -2.886
+          },
+          {
+            "feature": "primary_radius_m",
+            "contribution": 2.587
+          },
+          {
+            "feature": "repeat_visitor_ratio",
+            "contribution": 1.712
+          }
+        ],
+        "all_contributions": {
+          "total_pings": -2.886,
+          "dpi": 3.241,
+          "mean_dwell_minutes": 1.153,
+          "footfall_volatility_index": 1.325,
+          "weekend_uplift_ratio": -0.385,
+          "peak_hour_concentration": 0.036,
+          "evening_dominance_score": -1.666,
+          "same_category_competitors": -0.849,
+          "competitor_density_score": -0.568,
+          "catchment_efficiency": 3.792,
+          "repeat_visitor_ratio": 1.712,
+          "primary_radius_m": 2.587,
+          "rating": 0.929
+        }
+      }
+    ]
+  },
+  "footfall_forecaster_evaluation": {
+    "best_model": "RandomForest",
+    "test_rows": 78,
+    "holdout_metrics": {
+      "rmse": 5.299,
+      "mae": 3.78,
+      "r2": 0.876,
+      "mape_pct": 32.38
+    },
+    "model_comparison": {
+      "RidgeBaseline": {
+        "test_rmse": 6.072,
+        "test_mae": 4.807,
+        "test_r2": 0.837,
+        "test_mape_pct": 58.78
+      },
+      "RandomForest": {
+        "test_rmse": 5.299,
+        "test_mae": 3.78,
+        "test_r2": 0.876,
+        "test_mape_pct": 32.38
+      },
+      "GradientBoosting": {
+        "test_rmse": 5.455,
+        "test_mae": 4.069,
+        "test_r2": 0.868,
+        "test_mape_pct": 34.54
+      }
+    },
+    "residual_diagnostics": {
+      "mean_error": 0.764,
+      "std_error": 5.244,
+      "min_error": -9.219,
+      "max_error": 20.097
+    },
+    "permutation_importance": [
+      {
+        "feature": "lag_24h",
+        "importance_mean": 8.537,
+        "importance_std": 1.189
+      },
+      {
+        "feature": "lag_1h",
+        "importance_mean": 1.833,
+        "importance_std": 0.333
+      },
+      {
+        "feature": "sin_hour",
+        "importance_mean": 1.57,
+        "importance_std": 0.381
+      },
+      {
+        "feature": "cos_hour",
+        "importance_mean": 1.184,
+        "importance_std": 0.123
+      },
+      {
+        "feature": "hour",
+        "importance_mean": 0.455,
+        "importance_std": 0.046
+      },
+      {
+        "feature": "day_of_week",
+        "importance_mean": 0.219,
+        "importance_std": 0.083
+      },
+      {
+        "feature": "rolling_mean_6h",
+        "importance_mean": 0.201,
+        "importance_std": 0.126
+      },
+      {
+        "feature": "is_weekend",
+        "importance_mean": 0.198,
+        "importance_std": 0.073
+      },
+      {
+        "feature": "rolling_mean_24h",
+        "importance_mean": 0.118,
+        "importance_std": 0.059
+      }
+    ]
+  }
+}
