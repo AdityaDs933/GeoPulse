@@ -35,6 +35,7 @@ jobs:
           python scripts/run_day8_evaluation.py
           python scripts/export_dashboard_data.py
           python scripts/run_multicity_pipeline.py
+          python scripts/export_sql_views.py
 
       - name: Run Full Pytest Suite
         run: |
