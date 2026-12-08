@@ -56,7 +56,14 @@
             <strong>GeoPulse Spatial Intelligence</strong>
           </div>
           <div class="topbar-actions">
-            <span class="live-badge"><span class="pulse"></span> VERIFIED PIPELINE DATA</span>
+            <label class="city-switcher-wrap">
+              <span class="sr-only">Select City Corridor</span>
+              <select id="city-select" class="city-select">
+                <option value="bengaluru">Bengaluru (Koramangala &amp; Indiranagar)</option>
+                <option value="pune">Pune (FC Road &amp; Koregaon Park)</option>
+              </select>
+            </label>
+            <span class="live-badge" id="api-status-badge"><span class="pulse"></span> FASTAPI LIVE</span>
             <button class="btn btn-primary" type="button" id="export-executive-btn">Export Executive Summary</button>
           </div>
         </header>

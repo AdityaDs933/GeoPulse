@@ -129,6 +129,21 @@ body {
 .breadcrumb strong { color: var(--text); }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 
+.city-select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+}
+
 .live-badge {
   display: inline-flex; align-items: center; gap: 6px;
   background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;

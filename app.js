@@ -1,4 +1,4 @@
-// GeoPulse Interactive Retail Mobility & What-If Simulator (Days 9 & 10)
+// GeoPulse Multi-City Retail Mobility & FastAPI What-If Simulator (Week 3)
 
 const CATEGORY_COLORS = {
   cafe: "#0284c7",
@@ -20,23 +20,16 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const DATA = window.GEOPULSE_DATA;
+  const CITIES_FALLBACK = window.GEOPULSE_CITIES || { bengaluru: window.GEOPULSE_DATA };
+  let currentCityKey = "bengaluru";
+  let DATA = CITIES_FALLBACK[currentCityKey];
+
   if (!DATA) {
-    console.error("GEOPULSE_DATA not found. Run scripts/export_dashboard_data.py first.");
+    console.error("No GeoPulse city data found. Run scripts/run_multicity_pipeline.py first.");
     return;
   }
 
-  // 1. Populate KPIs
-  document.getElementById("kpi-footfall").textContent = DATA.kpis.total_footfall.toLocaleString();
-  document.getElementById("kpi-devices").textContent = `${DATA.metadata.distinct_devices} distinct devices · ${DATA.metadata.observation_days} days`;
-  document.getElementById("kpi-top-site").textContent = DATA.kpis.top_site_name;
-  document.getElementById("kpi-top-score").textContent = `ML Suitability Score: ${DATA.kpis.top_site_score} / 100`;
-  document.getElementById("kpi-peak").textContent = DATA.kpis.peak_hour;
-  document.getElementById("kpi-uplift").textContent = `Weekend uplift: ${DATA.kpis.weekend_uplift}x over weekday`;
-  document.getElementById("kpi-dpi").textContent = `${DATA.kpis.shopper_dpi_pct}%`;
-  document.getElementById("kpi-dwell").textContent = `Mean dwell: ${DATA.kpis.mean_dwell_minutes} mins (≥15m threshold)`;
-
-  // 2. Initialize Leaflet Map centered on Bengaluru
+  // Leaflet Map Initialization
   const map = L.map("activity-map", { scrollWheelZoom: true }).setView(
     DATA.metadata.center,
     DATA.metadata.zoom
@@ -52,15 +45,38 @@ document.addEventListener("DOMContentLoaded", () => {
   const catchmentLayer = L.layerGroup();
   const simLayer = L.layerGroup().addTo(map);
 
-  const markersByPoi = {};
+  let markersByPoi = {};
   let activeCategory = "all";
+  let diurnalChart = null;
+  let forecastChart = null;
+  let shapChart = null;
+  let simActive = false;
+  let lastDossier = null;
+
+  function renderKPIs() {
+    document.getElementById("meta-eyebrow").textContent =
+      `${DATA.metadata.city.toUpperCase()} · ${DATA.metadata.observation_days}-DAY WINDOW`;
+    document.getElementById("sidebar-city").textContent = DATA.metadata.city;
+    document.getElementById("kpi-footfall").textContent = DATA.kpis.total_footfall.toLocaleString();
+    document.getElementById("kpi-devices").textContent =
+      `${DATA.metadata.distinct_devices} distinct devices · ${DATA.metadata.observation_days} days`;
+    document.getElementById("kpi-top-site").textContent = DATA.kpis.top_site_name;
+    document.getElementById("kpi-top-score").textContent =
+      `ML Suitability Score: ${DATA.kpis.top_site_score} / 100`;
+    document.getElementById("kpi-peak").textContent = DATA.kpis.peak_hour;
+    document.getElementById("kpi-uplift").textContent =
+      `Weekend uplift: ${DATA.kpis.weekend_uplift}x over weekday`;
+    document.getElementById("kpi-dpi").textContent = `${DATA.kpis.shopper_dpi_pct}%`;
+    document.getElementById("kpi-dwell").textContent =
+      `Mean dwell: ${DATA.kpis.mean_dwell_minutes} mins (≥15m threshold)`;
+  }
 
   function renderMapLayers() {
     poiLayer.clearLayers();
     hexLayer.clearLayers();
     catchmentLayer.clearLayers();
+    markersByPoi = {};
 
-    // Hex Cells
     DATA.hex_cells.forEach((cell) => {
       const radius = 90 + (cell.total_pings / 950) * 110;
       L.circle([cell.lat, cell.lon], {
@@ -79,7 +95,6 @@ document.addEventListener("DOMContentLoaded", () => {
         .addTo(hexLayer);
     });
 
-    // Catchment GeoJSON
     if (DATA.catchment_geojson) {
       L.geoJSON(DATA.catchment_geojson, {
         filter: (feat) =>
@@ -93,16 +108,16 @@ document.addEventListener("DOMContentLoaded", () => {
       }).addTo(catchmentLayer);
     }
 
-    // POI Markers
     const filteredPois = DATA.pois.filter(
       (p) => activeCategory === "all" || p.category === activeCategory
     );
 
     filteredPois.forEach((poi) => {
       const color = CATEGORY_COLORS[poi.category] || "#0284c7";
-      const topDriver = poi.top_drivers && poi.top_drivers[0]
-        ? `${poi.top_drivers[0].feature} (${poi.top_drivers[0].contribution >= 0 ? "+" : ""}${poi.top_drivers[0].contribution})`
-        : "N/A";
+      const topDriver =
+        poi.top_drivers && poi.top_drivers[0]
+          ? `${poi.top_drivers[0].feature} (${poi.top_drivers[0].contribution >= 0 ? "+" : ""}${poi.top_drivers[0].contribution})`
+          : "N/A";
 
       const marker = L.circleMarker([poi.latitude, poi.longitude], {
         radius: 8,
@@ -120,7 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `<b>Shopper DPI:</b> ${(poi.dpi * 100).toFixed(1)}%<br>` +
             `<b>Mean Dwell:</b> ${poi.mean_dwell_minutes} mins<br>` +
             `<b>Top SHAP Driver:</b> ${topDriver}` +
-          `</div>`
+            `</div>`
         )
         .addTo(poiLayer);
 
@@ -128,29 +143,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Layer toggles
-  document.getElementById("toggle-pois").addEventListener("change", (e) => {
-    e.target.checked ? map.addLayer(poiLayer) : map.removeLayer(poiLayer);
-  });
-  document.getElementById("toggle-hex").addEventListener("change", (e) => {
-    e.target.checked ? map.addLayer(hexLayer) : map.removeLayer(hexLayer);
-  });
-  document.getElementById("toggle-catchments").addEventListener("change", (e) => {
-    e.target.checked ? map.addLayer(catchmentLayer) : map.removeLayer(catchmentLayer);
-  });
-
-  // Category filter pills
-  document.querySelectorAll(".filter-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeCategory = btn.dataset.category;
-      renderMapLayers();
-      renderLeaderboard();
-    });
-  });
-
-  // 3. Leaderboard Table
   function renderLeaderboard() {
     const tbody = document.getElementById("leaderboard-body");
     tbody.innerHTML = "";
@@ -160,9 +152,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     filtered.forEach((poi, idx) => {
       const tr = document.createElement("tr");
-      const topDrv = poi.top_drivers && poi.top_drivers[0]
-        ? `${poi.top_drivers[0].feature} (${poi.top_drivers[0].contribution >= 0 ? "+" : ""}${poi.top_drivers[0].contribution})`
-        : "--";
+      const topDrv =
+        poi.top_drivers && poi.top_drivers[0]
+          ? `${poi.top_drivers[0].feature} (${poi.top_drivers[0].contribution >= 0 ? "+" : ""}${poi.top_drivers[0].contribution})`
+          : "--";
 
       tr.innerHTML = `
         <td><strong>#${idx + 1}</strong></td>
@@ -185,13 +178,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  renderMapLayers();
-  renderLeaderboard();
+  function renderCharts() {
+    if (!window.Chart) return;
+    if (diurnalChart) diurnalChart.destroy();
+    if (forecastChart) forecastChart.destroy();
+    if (shapChart) shapChart.destroy();
 
-  // 4. Charts (Chart.js)
-  if (window.Chart) {
-    // Diurnal Curve
-    new Chart(document.getElementById("diurnal-chart"), {
+    diurnalChart = new Chart(document.getElementById("diurnal-chart"), {
       type: "line",
       data: {
         labels: DATA.diurnal_curve.hours,
@@ -216,12 +209,11 @@ document.addEventListener("DOMContentLoaded", () => {
       options: { responsive: true, maintainAspectRatio: false },
     });
 
-    // Forecast Actual vs Predicted
     const fc = DATA.forecast_series;
     document.getElementById("forecast-sub").textContent =
       `${fc.model_name} · R² = ${fc.metrics.r2} · MAE = ${fc.metrics.mae} pings/hr`;
 
-    new Chart(document.getElementById("forecast-chart"), {
+    forecastChart = new Chart(document.getElementById("forecast-chart"), {
       type: "line",
       data: {
         labels: fc.timestamps,
@@ -246,9 +238,8 @@ document.addEventListener("DOMContentLoaded", () => {
       options: { responsive: true, maintainAspectRatio: false },
     });
 
-    // SHAP Drivers
     const topShap = DATA.shap_global.slice(0, 7);
-    new Chart(document.getElementById("shap-chart"), {
+    shapChart = new Chart(document.getElementById("shap-chart"), {
       type: "bar",
       data: {
         labels: topShap.map((d) => d.feature),
@@ -270,9 +261,83 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 5. Day 10: What-If Retail Site Simulator
-  let simActive = false;
-  let lastDossier = null;
+  function renderPresets() {
+    const container = document.querySelector(".preset-row");
+    const presets = DATA.metadata.presets || [];
+    container.innerHTML = "<span>Quick Presets:</span>";
+    presets.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset-btn";
+      btn.textContent = p.label;
+      btn.addEventListener("click", () => {
+        map.setView([p.lat, p.lon], 15, { animate: true });
+        runSimulation(p.lat, p.lon);
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function refreshAllViews() {
+    simLayer.clearLayers();
+    lastDossier = null;
+    document.getElementById("export-dossier-btn").disabled = true;
+    document.getElementById("sim-score").textContent = "--";
+    document.getElementById("sim-weekly").textContent = "--";
+    document.getElementById("sim-shoppers").textContent = "--";
+    document.getElementById("sim-competitors").textContent = "--";
+    document.getElementById("sim-risk").textContent = "--";
+    document.getElementById("sim-coords").textContent = 'Click "Enable Drop Pin" or choose a preset above.';
+
+    map.setView(DATA.metadata.center, DATA.metadata.zoom);
+    renderKPIs();
+    renderMapLayers();
+    renderLeaderboard();
+    renderCharts();
+    renderPresets();
+  }
+
+  // City Switcher (FastAPI /api/dashboard/{city} with offline fallback)
+  document.getElementById("city-select").addEventListener("change", async (e) => {
+    currentCityKey = e.target.value;
+    try {
+      const resp = await fetch(`/api/dashboard/${currentCityKey}`);
+      if (resp.ok) {
+        DATA = await resp.json();
+        document.getElementById("api-status-badge").innerHTML = '<span class="pulse"></span> FASTAPI LIVE';
+      } else {
+        throw new Error("API unavailable");
+      }
+    } catch {
+      DATA = CITIES_FALLBACK[currentCityKey] || DATA;
+      document.getElementById("api-status-badge").innerHTML = '<span class="pulse"></span> LOCAL BUNDLE';
+    }
+    refreshAllViews();
+  });
+
+  // Layer toggles
+  document.getElementById("toggle-pois").addEventListener("change", (e) => {
+    e.target.checked ? map.addLayer(poiLayer) : map.removeLayer(poiLayer);
+  });
+  document.getElementById("toggle-hex").addEventListener("change", (e) => {
+    e.target.checked ? map.addLayer(hexLayer) : map.removeLayer(hexLayer);
+  });
+  document.getElementById("toggle-catchments").addEventListener("change", (e) => {
+    e.target.checked ? map.addLayer(catchmentLayer) : map.removeLayer(catchmentLayer);
+  });
+
+  // Category filter pills
+  document.querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.category;
+      renderMapLayers();
+      renderLeaderboard();
+    });
+  });
+
+  // What-If Simulator
   const simBtn = document.getElementById("toggle-sim-btn");
   const mapEl = document.getElementById("activity-map");
   const radiusInput = document.getElementById("sim-radius");
@@ -282,15 +347,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   radiusInput.addEventListener("input", () => {
     radiusVal.textContent = `${radiusInput.value}m`;
-    if (lastDossier) {
-      runSimulation(lastDossier.latitude, lastDossier.longitude);
-    }
+    if (lastDossier) runSimulation(lastDossier.latitude, lastDossier.longitude);
   });
 
   categorySelect.addEventListener("change", () => {
-    if (lastDossier) {
-      runSimulation(lastDossier.latitude, lastDossier.longitude);
-    }
+    if (lastDossier) runSimulation(lastDossier.latitude, lastDossier.longitude);
   });
 
   simBtn.addEventListener("click", () => {
@@ -300,26 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
     mapEl.classList.toggle("sim-cursor", simActive);
   });
 
-  function runSimulation(lat, lon) {
-    const radiusM = Number(radiusInput.value);
-    const category = categorySelect.value;
-
-    simLayer.clearLayers();
-    L.circle([lat, lon], {
-      radius: radiusM,
-      color: "#dc2626",
-      fillColor: "#dc2626",
-      fillOpacity: 0.14,
-      weight: 2,
-      dashArray: "6 4",
-    }).addTo(simLayer);
-
-    L.marker([lat, lon])
-      .bindPopup(`<strong>Simulated ${category.toUpperCase()} Site</strong><br>Radius: ${radiusM}m`)
-      .addTo(simLayer)
-      .openPopup();
-
-    // Spatial aggregation from nearby hex cells & POIs
+  function clientSideSimulation(lat, lon, category, radiusM) {
     let estFootfall14d = 0;
     let weightedDpiSum = 0;
     let weightTotal = 0;
@@ -334,12 +376,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Baseline fallback if dropped in sparse zone
-    const weeklyVisitors = Math.max(120, Math.round((estFootfall14d / 2) * 1.0));
+    const weeklyVisitors = Math.max(120, Math.round(estFootfall14d / 2));
     const avgDpi = weightTotal > 0 ? weightedDpiSum / weightTotal : 0.35;
     const engagedShoppers = Math.round(weeklyVisitors * avgDpi);
 
-    // Count nearby competitors
     let sameCatComp = 0;
     let allNearby = 0;
     DATA.pois.forEach((poi) => {
@@ -351,8 +391,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const riskLevel = sameCatComp >= 2 ? "High" : sameCatComp === 1 ? "Moderate" : "Low";
-
-    // Client-side Ridge inference using exported model parameters
     const m = DATA.simulator_model;
     const featureVector = {
       total_pings: Math.min(600, Math.max(200, weeklyVisitors * 1.1)),
@@ -376,30 +414,76 @@ document.addEventListener("DOMContentLoaded", () => {
       const z = (val - m.scaler_mean[i]) / (m.scaler_scale[i] || 1);
       rawScore += m.coef[i] * z;
     });
-    const predictedScore = Math.max(0, Math.min(100, rawScore)).toFixed(1);
 
-    // Update Simulator UI
-    document.getElementById("sim-score").textContent = predictedScore;
-    document.getElementById("sim-weekly").textContent = weeklyVisitors.toLocaleString();
-    document.getElementById("sim-shoppers").textContent = `${engagedShoppers.toLocaleString()} (${(avgDpi * 100).toFixed(1)}%)`;
-    document.getElementById("sim-competitors").textContent = `${sameCatComp} (${allNearby} total nearby)`;
-    document.getElementById("sim-risk").textContent = riskLevel;
-    document.getElementById("sim-coords").textContent = `Simulated Pin: ${lat.toFixed(5)}, ${lon.toFixed(5)} · Radius ${radiusM}m`;
-
-    lastDossier = {
-      generated_at: new Date().toISOString(),
+    return {
+      city_key: currentCityKey,
       proposed_category: category,
       latitude: Number(lat.toFixed(6)),
       longitude: Number(lon.toFixed(6)),
       catchment_radius_m: radiusM,
-      predicted_suitability_score: Number(predictedScore),
+      predicted_suitability_score: Number(Math.max(0, Math.min(100, rawScore)).toFixed(1)),
       estimated_weekly_visitors: weeklyVisitors,
       estimated_engaged_shoppers: engagedShoppers,
       estimated_dpi: Number(avgDpi.toFixed(3)),
       same_category_competitors: sameCatComp,
+      all_nearby_stores: allNearby,
       cannibalization_risk: riskLevel,
       model_used: m.model_name,
     };
+  }
+
+  async function runSimulation(lat, lon) {
+    const radiusM = Number(radiusInput.value);
+    const category = categorySelect.value;
+
+    simLayer.clearLayers();
+    L.circle([lat, lon], {
+      radius: radiusM,
+      color: "#dc2626",
+      fillColor: "#dc2626",
+      fillOpacity: 0.14,
+      weight: 2,
+      dashArray: "6 4",
+    }).addTo(simLayer);
+
+    L.marker([lat, lon])
+      .bindPopup(`<strong>Simulated ${category.toUpperCase()} Site</strong><br>Radius: ${radiusM}m`)
+      .addTo(simLayer)
+      .openPopup();
+
+    let res;
+    try {
+      const resp = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          city_key: currentCityKey,
+          category,
+          latitude: lat,
+          longitude: lon,
+          radius_m: radiusM,
+        }),
+      });
+      if (resp.ok) {
+        res = await resp.json();
+      } else {
+        throw new Error("Simulate API failed");
+      }
+    } catch {
+      res = clientSideSimulation(lat, lon, category, radiusM);
+    }
+
+    document.getElementById("sim-score").textContent = res.predicted_suitability_score;
+    document.getElementById("sim-weekly").textContent = res.estimated_weekly_visitors.toLocaleString();
+    document.getElementById("sim-shoppers").textContent =
+      `${res.estimated_engaged_shoppers.toLocaleString()} (${(res.estimated_dpi * 100).toFixed(1)}%)`;
+    document.getElementById("sim-competitors").textContent =
+      `${res.same_category_competitors} (${res.all_nearby_stores} total nearby)`;
+    document.getElementById("sim-risk").textContent = res.cannibalization_risk;
+    document.getElementById("sim-coords").textContent =
+      `Simulated Pin: ${res.latitude}, ${res.longitude} · Radius ${res.catchment_radius_m}m`;
+
+    lastDossier = { generated_at: new Date().toISOString(), ...res };
     exportDossierBtn.disabled = false;
   }
 
@@ -408,22 +492,13 @@ document.addEventListener("DOMContentLoaded", () => {
     runSimulation(e.latlng.lat, e.latlng.lng);
   });
 
-  document.querySelectorAll(".preset-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const lat = Number(btn.dataset.lat);
-      const lon = Number(btn.dataset.lon);
-      map.setView([lat, lon], 15, { animate: true });
-      runSimulation(lat, lon);
-    });
-  });
-
   exportDossierBtn.addEventListener("click", () => {
     if (!lastDossier) return;
     const blob = new Blob([JSON.stringify(lastDossier, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `geopulse-site-dossier-${lastDossier.proposed_category}.json`;
+    a.download = `geopulse-site-dossier-${lastDossier.city_key}-${lastDossier.proposed_category}.json`;
     document.body.append(a);
     a.click();
     a.remove();
@@ -448,10 +523,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "geopulse-executive-summary.json";
+    a.download = `geopulse-executive-summary-${currentCityKey}.json`;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+
+  // Initial render
+  refreshAllViews();
 });
