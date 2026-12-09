@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: geopulse-analytics
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/run_multicity_pipeline.py && python scripts/export_sql_views.py
+    startCommand: uvicorn src.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEOPULSE_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.7

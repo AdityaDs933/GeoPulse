@@ -6,6 +6,7 @@ What-If retail site simulation inference.
 
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -19,6 +20,10 @@ from src.features.spatial_grid import haversine_distance
 
 CITIES_DIR = ROOT_DIR / "data" / "processed" / "cities"
 
+GEOPULSE_ENV = os.getenv("GEOPULSE_ENV", "development")
+RAW_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*")
+ALLOWED_ORIGINS = [o.strip() for o in RAW_ORIGINS.split(",") if o.strip()]
+
 app = FastAPI(
     title="GeoPulse Spatial Intelligence API",
     description="Hyper-Local Retail Mobility Analytics & What-If Site Selection Engine",
@@ -27,7 +32,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -68,7 +73,13 @@ def _load_city_payload(city_key: str) -> Dict[str, Any]:
 @app.get("/api/health")
 def health_check() -> Dict[str, Any]:
     available = [p.stem.replace("_dashboard", "") for p in CITIES_DIR.glob("*_dashboard.json")] if CITIES_DIR.exists() else []
-    return {"status": "ok", "service": "GeoPulse FastAPI", "available_cities": sorted(available)}
+    return {
+        "status": "ok",
+        "service": "GeoPulse FastAPI",
+        "version": app.version,
+        "environment": GEOPULSE_ENV,
+        "available_cities": sorted(available),
+    }
 
 
 @app.get("/api/cities")

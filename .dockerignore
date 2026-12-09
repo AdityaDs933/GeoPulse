@@ -1,0 +1,14 @@
+.git/
+.github/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.log
+scratch/
+reports/*.pdf
+reports/*.pptx
+assignment-local-backup.pdf
+Shraddha Kharade-Project-Assignment (1).pdf
