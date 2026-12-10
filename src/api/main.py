@@ -4,6 +4,7 @@ Serves multi-city geospatial analytics payloads and live server-side
 What-If retail site simulation inference.
 """
 
+from functools import lru_cache
 import json
 import math
 import os
@@ -62,6 +63,7 @@ class SimulateResponse(BaseModel):
     model_used: str
 
 
+@lru_cache(maxsize=8)
 def _load_city_payload(city_key: str) -> Dict[str, Any]:
     city_file = CITIES_DIR / f"{city_key.lower()}_dashboard.json"
     if not city_file.exists():

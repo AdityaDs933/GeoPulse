@@ -1,0 +1,56 @@
+{
+  "project": "GeoPulse",
+  "generated_at": "2026-12-10T20:29:49.097181",
+  "sla_target_p95_ms": 100.0,
+  "overall_sla_status": "PASS",
+  "endpoints": [
+    {
+      "endpoint": "GET /api/health",
+      "iterations": 100,
+      "min_ms": 2.036,
+      "mean_ms": 3.015,
+      "p50_ms": 2.552,
+      "p95_ms": 4.216,
+      "p99_ms": 7.056,
+      "max_ms": 25.943,
+      "throughput_rps": 331.6,
+      "sla_pass_under_100ms": true
+    },
+    {
+      "endpoint": "GET /api/dashboard/bengaluru",
+      "iterations": 100,
+      "min_ms": 2.215,
+      "mean_ms": 3.004,
+      "p50_ms": 2.421,
+      "p95_ms": 5.096,
+      "p99_ms": 7.371,
+      "max_ms": 30.115,
+      "throughput_rps": 332.9,
+      "sla_pass_under_100ms": true
+    },
+    {
+      "endpoint": "GET /api/dashboard/pune",
+      "iterations": 100,
+      "min_ms": 2.173,
+      "mean_ms": 4.355,
+      "p50_ms": 2.51,
+      "p95_ms": 11.203,
+      "p99_ms": 48.102,
+      "max_ms": 50.524,
+      "throughput_rps": 229.6,
+      "sla_pass_under_100ms": true
+    },
+    {
+      "endpoint": "POST /api/simulate",
+      "iterations": 100,
+      "min_ms": 2.028,
+      "mean_ms": 2.952,
+      "p50_ms": 2.416,
+      "p95_ms": 3.824,
+      "p99_ms": 12.767,
+      "max_ms": 16.995,
+      "throughput_rps": 338.7,
+      "sla_pass_under_100ms": true
+    }
+  ]
+}
