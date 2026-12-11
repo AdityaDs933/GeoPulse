@@ -278,6 +278,71 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  async function renderBenchmark() {
+    const grid = document.getElementById("benchmark-grid");
+    if (!grid) return;
+
+    let cities = [];
+    try {
+      const resp = await fetch("/api/benchmark");
+      if (resp.ok) {
+        const json = await resp.json();
+        cities = json.cities || [];
+      }
+    } catch {
+      // Fallback to local bundle
+    }
+
+    if (cities.length === 0) {
+      cities = Object.entries(CITIES_FALLBACK).map(([key, d]) => ({
+        city_key: key,
+        city_name: d.metadata.city,
+        total_pois: d.metadata.total_pois,
+        total_footfall: d.kpis.total_footfall,
+        shopper_dpi_pct: d.kpis.shopper_dpi_pct,
+        mean_dwell_minutes: d.kpis.mean_dwell_minutes,
+        peak_hour: d.kpis.peak_hour,
+        weekend_uplift: d.kpis.weekend_uplift,
+        top_site_name: d.kpis.top_site_name,
+        top_site_score: d.kpis.top_site_score,
+        forecast_model: d.forecast_series.model_name,
+        forecast_r2: d.forecast_series.metrics.r2,
+      }));
+    }
+
+    grid.innerHTML = "";
+    cities.forEach((c) => {
+      const isCurrent = c.city_key === currentCityKey;
+      const card = document.createElement("div");
+      card.className = `bench-card${isCurrent ? " active-city" : ""}`;
+      card.innerHTML = `
+        <div class="bench-head">
+          <h3>${c.city_name}</h3>
+          <button type="button" class="btn ${isCurrent ? "btn-primary" : "btn-outline"} bench-switch-btn" ${isCurrent ? "disabled" : ""}>
+            ${isCurrent ? "Active View" : "Switch to City"}
+          </button>
+        </div>
+        <div class="bench-stats">
+          <div><span>Footfall / POIs</span><strong>${c.total_footfall.toLocaleString()} / ${c.total_pois}</strong></div>
+          <div><span>Shopper DPI</span><strong>${c.shopper_dpi_pct}% (${c.mean_dwell_minutes}m)</strong></div>
+          <div><span>Weekend Uplift</span><strong>${c.weekend_uplift}x (${c.peak_hour})</strong></div>
+          <div><span>Top Site</span><strong>${c.top_site_name.split(" ")[0]} (${c.top_site_score})</strong></div>
+          <div><span>Forecast Model</span><strong>${c.forecast_model}</strong></div>
+          <div><span>Hold-Out R²</span><strong>${c.forecast_r2}</strong></div>
+        </div>
+      `;
+      const btn = card.querySelector(".bench-switch-btn");
+      if (!isCurrent) {
+        btn.addEventListener("click", () => {
+          const select = document.getElementById("city-select");
+          select.value = c.city_key;
+          select.dispatchEvent(new Event("change"));
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
   function refreshAllViews() {
     simLayer.clearLayers();
     lastDossier = null;
@@ -295,6 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderLeaderboard();
     renderCharts();
     renderPresets();
+    renderBenchmark();
   }
 
   // City Switcher (FastAPI /api/dashboard/{city} with offline fallback)

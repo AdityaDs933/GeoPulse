@@ -103,6 +103,34 @@ def get_city_dashboard(city_key: str) -> Dict[str, Any]:
     return _load_city_payload(city_key)
 
 
+@app.get("/api/benchmark")
+def get_cross_city_benchmark() -> Dict[str, Any]:
+    """Return side-by-side KPI and ML performance comparison across all available cities."""
+    available = sorted(
+        [p.stem.replace("_dashboard", "") for p in CITIES_DIR.glob("*_dashboard.json")]
+    ) if CITIES_DIR.exists() else []
+
+    cities_summary = []
+    for city_key in available:
+        data = _load_city_payload(city_key)
+        cities_summary.append({
+            "city_key": city_key,
+            "city_name": data["metadata"]["city"],
+            "total_pois": data["metadata"]["total_pois"],
+            "total_footfall": data["kpis"]["total_footfall"],
+            "shopper_dpi_pct": data["kpis"]["shopper_dpi_pct"],
+            "mean_dwell_minutes": data["kpis"]["mean_dwell_minutes"],
+            "peak_hour": data["kpis"]["peak_hour"],
+            "weekend_uplift": data["kpis"]["weekend_uplift"],
+            "top_site_name": data["kpis"]["top_site_name"],
+            "top_site_score": data["kpis"]["top_site_score"],
+            "forecast_model": data["forecast_series"]["model_name"],
+            "forecast_r2": data["forecast_series"]["metrics"]["r2"],
+        })
+
+    return {"cities": cities_summary}
+
+
 @app.post("/api/simulate", response_model=SimulateResponse)
 def simulate_store_placement(req: SimulateRequest) -> SimulateResponse:
     payload = _load_city_payload(req.city_key)

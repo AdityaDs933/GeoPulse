@@ -55,3 +55,15 @@ def test_api_simulate_endpoint():
     assert 0.0 <= res["predicted_suitability_score"] <= 100.0
     assert res["estimated_weekly_visitors"] >= 120
     assert res["cannibalization_risk"] in {"Low", "Moderate", "High"}
+
+
+def test_api_benchmark_endpoint():
+    resp = client.get("/api/benchmark")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "cities" in data
+    keys = {c["city_key"] for c in data["cities"]}
+    assert {"bengaluru", "pune"}.issubset(keys)
+    for city in data["cities"]:
+        assert city["total_footfall"] > 0
+        assert 0.0 <= city["forecast_r2"] <= 1.0
