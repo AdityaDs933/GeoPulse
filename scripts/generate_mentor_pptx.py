@@ -121,7 +121,7 @@ def build_presentation():
     tf.word_wrap = True
 
     p = tf.paragraphs[0]
-    p.text = "INFOTACT SOLUTIONS · INTERNSHIP PROGRESS REVIEW"
+    p.text = "INFOTACT SOLUTIONS · FINAL INTERNSHIP PROJECT PRESENTATION"
     p.font.name = "Calibri"
     p.font.size = Pt(14)
     p.font.bold = True
@@ -137,7 +137,7 @@ def build_presentation():
     p2.space_after = Pt(14)
 
     p3 = tf.add_paragraph()
-    p3.text = "Week 1 & Week 2 Implementation Walkthrough, Live Dashboard Demo, and Week 3–4 Roadmap"
+    p3.text = "End-to-End Geospatial Intelligence, Predictive ML/SHAP, FastAPI Platform & Multi-City Demo"
     p3.font.name = "Calibri"
     p3.font.size = Pt(18)
     p3.font.color.rgb = RGBColor(203, 213, 225)
@@ -264,49 +264,49 @@ def build_presentation():
     ], SKY)
     add_footer(s7, 7)
 
-    # ── SLIDE 8: Week 3 Roadmap ────────────────────────────────────────
+    # ── SLIDE 8: Week 3 Completed ──────────────────────────────────────
     s8 = prs.slides.add_slide(blank_layout)
-    add_header(s8, "7. Week 3 Roadmap: Backend API, Multi-City & BI Integration", "Scaling GeoPulse from local corridor prototype to multi-city enterprise service")
+    add_header(s8, "7. Week 3 Completed: FastAPI Backend, Multi-City & SQL BI", "Scaled GeoPulse into a multi-city REST service with curated SQLite BI views")
     add_card(s8, 0.6, 1.4, 3.85, 5.2, "1. FastAPI REST Backend", [
-        "Build FastAPI + Uvicorn API endpoints (/api/pois, /api/forecast, /api/simulate).",
-        "Replace static JS payload with live server-side model inference & DuckDB/SQLite spatial queries.",
-        "Enable dynamic date-range and custom radius filtering via API.",
+        "Built FastAPI + Uvicorn service (src/api/main.py) with Swagger UI (/docs).",
+        "Endpoints: /api/health, /api/cities, /api/dashboard/{city}, /api/simulate, /api/benchmark.",
+        "Added @lru_cache in-memory payload caching for sub-5ms responses.",
     ], SKY)
-    add_card(s8, 4.75, 1.4, 3.85, 5.2, "2. Multi-City Expansion", [
-        "Activate Pune (FC Road & Koregaon Park) alongside Bengaluru in the dashboard UI.",
-        "Add a City Switcher dropdown in the topbar for cross-city benchmarking.",
-        "Enrich forecaster with holiday & weather external regressors.",
+    add_card(s8, 4.75, 1.4, 3.85, 5.2, "2. Pune Multi-City Expansion", [
+        "Activated Pune (FC Road & Koregaon Park): 12 POIs, 5,287 pings, 23 hex cells.",
+        "Pune Suitability Ridge R² = 0.881 | GradientBoosting Forecaster R² = 0.800.",
+        "Added topbar City Switcher & Cross-City Benchmark cards in index.html.",
     ], TEAL)
-    add_card(s8, 8.9, 1.4, 3.85, 5.2, "3. SQL & Power BI Views", [
-        "Create curated SQL analytical views over processed Parquet tables.",
-        "Build companion Power BI executive workbook for non-technical retail stakeholders.",
-        "Automate scheduled daily Overpass POI refresh.",
+    add_card(s8, 8.9, 1.4, 3.85, 5.2, "3. SQLite & Power BI Views", [
+        "Built geopulse_analytics.db via scripts/export_sql_views.py.",
+        "3 curated SQL views: v_store_suitability_leaderboard, v_category_benchmark_by_city, v_top_hex_hotspots.",
+        "Ready for direct Power BI / DBeaver executive reporting.",
     ], AMBER)
     add_footer(s8, 8)
 
-    # ── SLIDE 9: Week 4 Roadmap ────────────────────────────────────────
+    # ── SLIDE 9: Week 4 Completed ──────────────────────────────────────
     s9 = prs.slides.add_slide(blank_layout)
-    add_header(s9, "8. Week 4 Roadmap: Deployment, UAT & Final Evaluation", "Hardening, cloud hosting, and final Infotact Solutions internship submission")
-    add_card(s9, 0.6, 1.4, 5.9, 5.2, "Cloud Deployment & Performance Testing", [
-        "Deploy interactive frontend on GitHub Pages / Vercel and FastAPI backend on Render / Railway.",
-        "Run load & latency testing on the /api/simulate endpoint (<100ms target response).",
-        "Conduct User Acceptance Testing (UAT) with Infotact mentor and incorporate UI/metric refinements.",
+    add_header(s9, "8. Week 4 Completed: Cloud Packaging, SLA & Final Report", "Containerized deployment, <12ms API P95 latency, and publication PDF report")
+    add_card(s9, 0.6, 1.4, 5.9, 5.2, "Cloud Packaging & API SLA Benchmarks", [
+        "Packaged with Dockerfile, .dockerignore, render.yaml, Procfile & docs/DEPLOYMENT.md.",
+        "100-iteration SLA Benchmark PASS: /api/simulate P95 = 3.82ms (338.7 req/s).",
+        "/api/dashboard/bengaluru P95 = 5.10ms | /api/dashboard/pune P95 = 11.20ms.",
     ], SKY)
     add_card(s9, 6.8, 1.4, 5.9, 5.2, "Final Infotact Deliverables Package", [
-        "Submit verified Source Code repository with passing CI/CD badge.",
-        "Deliver polished Final Analytical Project Report (PDF) & Model Evaluation Dossier.",
-        "Present live end-to-end Project Demonstration (Bengaluru + Pune + What-If Simulator).",
+        "Generated publication-grade GeoPulse_Final_Project_Report.pdf with embedded charts.",
+        "49/49 Pytest unit & integration tests passing with GitHub Actions CI/CD.",
+        "Live interactive multi-city dashboard + What-If Simulator ready for demonstration.",
     ], TEAL)
     add_footer(s9, 9)
 
     # ── SLIDE 10: Summary & Q&A ────────────────────────────────────────
     s10 = prs.slides.add_slide(blank_layout)
-    add_header(s10, "9. Summary & Infotact Deliverables Alignment", "On track for 100% completion within the 1-month internship timeline")
-    add_card(s10, 0.6, 1.5, 12.1, 4.9, "Key Readiness Highlights for Mentor Review", [
-        "Source Code & Tests: Complete modular Python pipeline + interactive dashboard (39/39 tests passing, CI/CD active).",
-        "Model Evaluation Results: Cross-validated Ridge & RandomForest models + Exact Linear SHAP explainability.",
-        "Documentation & Reports: Final Project Report, Presentation Deck, Hinglish Technical Guide PDF, and Data Quality Audits.",
-        "Next Immediate Milestone: Week 3 FastAPI backend & Pune multi-city activation.",
+    add_header(s10, "9. Final Summary & Infotact Deliverables Sign-Off", "100% of assigned Data Associate L1 project deliverables complete")
+    add_card(s10, 0.6, 1.5, 12.1, 4.9, "Complete Deliverables Checklist (Ref: ITS/DA/1825)", [
+        "Source Code & CI/CD: Modular Python pipeline + FastAPI + Interactive Dashboard (49/49 tests passing).",
+        "Model Evaluation Results: Cross-validated Ridge, RandomForest & GradientBoosting + Exact Linear SHAP.",
+        "Project Reports & Docs: Final PDF Report, 10-Slide PPTX Deck, Hinglish Deep-Dive PDF, Deployment Guide & README.",
+        "Live Demonstration: Multi-city Bengaluru & Pune explorer, Cross-City Benchmark & What-If Store Simulator.",
     ], TEAL)
     add_footer(s10, 10)
 

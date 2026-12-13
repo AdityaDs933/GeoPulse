@@ -2,72 +2,41 @@
 
 [![GeoPulse CI Pipeline](https://github.com/AdityaDs933/GeoPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaDs933/GeoPulse/actions/workflows/ci.yml)
 
-**GeoPulse** is an end-to-end geospatial data analytics and machine learning platform built during the **Data Associate L1 Internship at Infotact Solutions** (Ref: `ITS/DA/1825`). It transforms raw urban mobility telemetry and OpenStreetMap retail Points of Interest (POIs) into explainable store site-selection scores, hourly footfall forecasts, and an interactive **"What-If" Retail Placement Simulator**.
+**GeoPulse** is an end-to-end geospatial data analytics, machine learning, and FastAPI decision-support platform built during the **Data Associate L1 Internship at Infotact Solutions** (Ref: `ITS/DA/1825`). It transforms urban mobility telemetry and OpenStreetMap retail Points of Interest (POIs) across **Bengaluru** and **Pune** into explainable store site-selection scores, hourly footfall forecasts, curated SQLite BI views, and an interactive **"What-If" Retail Placement Simulator**.
 
 ---
 
-## Key Analytical Highlights (Bengaluru Corridor)
+## Key Analytical & Engineering Highlights
 
-- **6,636** cleaned mobility pings across **450** distinct devices and **15** retail POIs (Koramangala & Indiranagar).
-- **37.4% Engaged Shoppers vs. 62.6% Passersby** segmented via a **15-minute Dwell-to-Passerby Index (DPI)**.
-- **1.41× Weekend Uplift** and **19:00 Peak Hour** (`77.75×` over 03:00 trough).
-- **22 Resolution-9 Hexagonal Cells** and **45 Concentric Catchment Polygons** (Primary 60%, Secondary 85%, Tertiary 100%).
-- **ML Site Suitability Scorer (`RidgeBaseline`):** 5-Fold CV `RMSE = 6.527`, `R² = 0.543` with **Exact Linear SHAP** attributions.
-- **Hourly Footfall Forecaster (`RandomForest`):** Chronological hold-out **`R² = 0.876`**, **`MAE = 3.780` pings/hr**.
+- **Multi-City Corridor Coverage:**
+  - **Bengaluru (Koramangala & Indiranagar):** `6,636` cleaned pings, `450` devices, `15` retail POIs, `22` Resolution-9 hex cells, `45` catchment polygons.
+  - **Pune (FC Road & Koregaon Park):** `5,287` cleaned pings, `450` devices, `12` retail POIs, `23` Resolution-9 hex cells, `36` catchment polygons.
+- **Shopper Intent Segmentation:** `37.4%` Engaged Shoppers ($\ge 15\text{ mins}$) vs. `62.6%` Passersby via our **Dwell-to-Passerby Index (DPI)**.
+- **Temporal Dynamics:** `1.41×` weekend uplift and `19:00` peak commercial hour (`77.75×` over 03:00 trough).
+- **Predictive ML & Explainable AI:**
+  - **Site Suitability (`RidgeBaseline`):** 5-Fold CV `R² = 0.543` (Bengaluru) / `0.881` (Pune) with **Exact Linear SHAP** feature attributions.
+  - **Hourly Footfall Forecaster:** Chronological hold-out **`R² = 0.876`** (`RandomForest`, Bengaluru) and **`R² = 0.800`** (`GradientBoosting`, Pune).
+- **Production FastAPI Performance:** Sub-12ms P95 latency across all endpoints (`/api/simulate` P95 = `3.82 ms`, `338.7 req/s`).
 
 ---
 
 ## System Architecture
 
 ```text
-OpenStreetMap POIs + Mobility Telemetry
+OpenStreetMap POIs + Mobility Telemetry (Bengaluru & Pune)
         │
         ▼  Pydantic v2 Data Contracts (src/data/schemas.py)
 Cleaning, Anomaly Filtering & Apache Parquet (src/data/cleaner.py)
         │
         ├──► Hexagonal Spatial Binning & Catchments (src/features/spatial_grid.py, catchment.py)
         ├──► 12+ Retail KPIs & Master Matrix (src/features/mobility_metrics.py)
+        ├──► SQLite Analytical DB & BI Views (scripts/export_sql_views.py)
         │
         ▼
 ML Training & Exact Linear SHAP Explainability (src/models/)
         │
         ▼
-Interactive Leaflet + Chart.js Dashboard & What-If Simulator (index.html, app.js)
-```
-
----
-
-## Project Structure
-
-```text
-GeoPulse/
-├── .github/workflows/ci.yml           # Automated Pytest & pipeline CI/CD
-├── config/config.yaml                 # City bounding boxes & simulation settings
-├── data/
-│   ├── raw/                           # Raw OSM POIs & telemetry CSVs
-│   └── processed/                     # Columnar Parquet, GeoJSON & dashboard JSON
-├── models/                            # Training summaries & serialized .joblib models
-├── notebooks/
-│   └── 01_exploratory_data_analysis.ipynb
-├── reports/
-│   ├── figures/                       # 6 publication-grade EDA & ML charts
-│   ├── GeoPulse_Final_Project_Report.md
-│   ├── GeoPulse_Presentation_Deck.md
-│   ├── GeoPulse_Project_DeepDive_Hinglish.pdf
-│   ├── data_quality_report.json
-│   ├── eda_statistical_summary.json
-│   └── model_evaluation_report.json
-├── scripts/                           # Day-by-day executable pipeline scripts
-├── src/
-│   ├── data/                          # Schemas, OSM loader, mobility generator, cleaner
-│   ├── features/                      # Spatial hex grid, catchments, mobility KPIs
-│   ├── models/                        # Suitability scorer, forecaster, SHAP explainability
-│   └── visualization/                 # Publication chart engine
-├── tests/                             # Comprehensive Pytest unit & integration suite
-├── index.html                         # Interactive Dashboard & What-If Simulator
-├── styles.css
-├── app.js
-└── dashboard_data.js
+FastAPI REST Engine (src/api/main.py) + Interactive Leaflet/Chart.js Dashboard (index.html)
 ```
 
 ---
@@ -79,37 +48,38 @@ GeoPulse/
 pip install -r requirements.txt
 ```
 
-### 2. Run the End-to-End Analytics Pipeline
+### 2. Run the Multi-City Pipeline & SQL Views
 ```bash
-python scripts/run_day2_ingestion.py
-python scripts/run_day3_cleaning.py
-python scripts/run_day4_eda.py
-python scripts/run_day5_spatial.py
-python scripts/run_day6_features.py
-python scripts/run_day7_models.py
-python scripts/run_day8_evaluation.py
-python scripts/export_dashboard_data.py
+python scripts/run_multicity_pipeline.py
+python scripts/export_sql_views.py
 ```
 
-### 3. Run the Automated Test Suite
+### 3. Launch the FastAPI Server & Interactive Dashboard
+```bash
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+```
+Open:
+- **Multi-City Dashboard:** `http://127.0.0.1:8000/`
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+- **Health Probe:** `http://127.0.0.1:8000/api/health`
+
+### 4. Run the Full Automated Test Suite
 ```bash
 python -m pytest tests -v
 ```
 
-### 4. Launch the Interactive Dashboard
-Open `index.html` directly in any modern browser (uses `dashboard_data.js` so no backend server is required), or serve locally:
-```bash
-python -m http.server 8000
-```
+### 5. Container / Cloud Deployment
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for **Docker** and **Render** (`render.yaml`) instructions.
 
 ---
 
-## Internship Deliverables
+## Infotact Solutions Deliverables
 
 | Deliverable | Artifact |
 |---|---|
-| **Source Code** | Modular `src/` package & interactive frontend (`index.html`, `app.js`) |
+| **Source Code & API** | Modular `src/` package, `src/api/main.py`, & interactive frontend (`index.html`, `app.js`) |
 | **Model Evaluation Results** | [reports/model_evaluation_report.json](reports/model_evaluation_report.json) & SHAP/Forecast figures |
-| **Project Report** | [reports/GeoPulse_Final_Project_Report.md](reports/GeoPulse_Final_Project_Report.md) |
-| **Presentation Deck** | [reports/GeoPulse_Presentation_Deck.md](reports/GeoPulse_Presentation_Deck.md) |
-| **Project Documentation** | [README.md](README.md) & [GeoPulse_Project_DeepDive_Hinglish.pdf](reports/GeoPulse_Project_DeepDive_Hinglish.pdf) |
+| **API Latency Benchmark** | [reports/api_latency_benchmark.json](reports/api_latency_benchmark.json) |
+| **Final Project Report (PDF)** | [reports/GeoPulse_Final_Project_Report.pdf](reports/GeoPulse_Final_Project_Report.pdf) |
+| **Presentation Deck (PPTX)** | [reports/GeoPulse_Mentor_Review_Presentation.pptx](reports/GeoPulse_Mentor_Review_Presentation.pptx) |
+| **Hinglish Technical Guide** | [reports/GeoPulse_Project_DeepDive_Hinglish.pdf](reports/GeoPulse_Project_DeepDive_Hinglish.pdf) |
