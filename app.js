@@ -47,11 +47,60 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let markersByPoi = {};
   let activeCategory = "all";
+  let searchQuery = "";
   let diurnalChart = null;
   let forecastChart = null;
   let shapChart = null;
   let simActive = false;
   let lastDossier = null;
+
+  function getFilteredPois() {
+    const q = searchQuery.trim().toLowerCase();
+    return DATA.pois.filter((p) => {
+      const catMatch = activeCategory === "all" || p.category === activeCategory;
+      const textMatch =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q);
+      return catMatch && textMatch;
+    });
+  }
+
+  function renderShapInspector(poi) {
+    if (!poi) return;
+    document.getElementById("inspector-subtitle").textContent = `${poi.name} · ${poi.category.toUpperCase()}`;
+    document.getElementById("inspector-score").textContent = `${poi.suitability_score} / 100`;
+
+    document.getElementById("inspector-meta").innerHTML = `
+      <div><span>Brand &amp; Rating</span><strong>${poi.brand} (★ ${poi.rating})</strong></div>
+      <div><span>Shopper DPI</span><strong>${(poi.dpi * 100).toFixed(1)}% (${poi.engaged_shoppers} shoppers)</strong></div>
+      <div><span>Catchment Radii</span><strong>${poi.primary_radius_m}m / ${poi.secondary_radius_m}m</strong></div>
+      <div><span>Direct Competitors</span><strong>${poi.same_category_competitors} within 300m</strong></div>
+    `;
+
+    const barsEl = document.getElementById("inspector-shap-bars");
+    const drivers = poi.top_drivers || [];
+    const maxAbs = Math.max(1, ...drivers.map((d) => Math.abs(d.contribution)));
+    barsEl.innerHTML = drivers
+      .map((d) => {
+        const pct = Math.min(100, Math.round((Math.abs(d.contribution) / maxAbs) * 100));
+        const sign = d.contribution >= 0 ? "+" : "";
+        const cls = d.contribution >= 0 ? "pos" : "neg";
+        return `
+          <div class="shap-bar-row">
+            <div class="shap-bar-label">
+              <span>${d.feature}</span>
+              <span>${sign}${d.contribution} pts</span>
+            </div>
+            <div class="shap-bar-track">
+              <div class="shap-bar-fill ${cls}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
 
   function renderKPIs() {
     document.getElementById("meta-eyebrow").textContent =
@@ -108,9 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }).addTo(catchmentLayer);
     }
 
-    const filteredPois = DATA.pois.filter(
-      (p) => activeCategory === "all" || p.category === activeCategory
-    );
+    const filteredPois = getFilteredPois();
 
     filteredPois.forEach((poi) => {
       const color = CATEGORY_COLORS[poi.category] || "#0284c7";
@@ -137,6 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `<b>Top SHAP Driver:</b> ${topDriver}` +
             `</div>`
         )
+        .on("click", () => renderShapInspector(poi))
         .addTo(poiLayer);
 
       markersByPoi[poi.poi_id] = marker;
@@ -146,9 +194,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderLeaderboard() {
     const tbody = document.getElementById("leaderboard-body");
     tbody.innerHTML = "";
-    const filtered = DATA.pois.filter(
-      (p) => activeCategory === "all" || p.category === activeCategory
-    );
+    const filtered = getFilteredPois();
 
     filtered.forEach((poi, idx) => {
       const tr = document.createElement("tr");
@@ -173,6 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (markersByPoi[poi.poi_id]) {
           markersByPoi[poi.poi_id].openPopup();
         }
+        renderShapInspector(poi);
       });
       tbody.appendChild(tr);
     });
@@ -358,9 +405,35 @@ document.addEventListener("DOMContentLoaded", () => {
     renderKPIs();
     renderMapLayers();
     renderLeaderboard();
+    renderShapInspector(DATA.pois[0]);
     renderCharts();
     renderPresets();
     renderBenchmark();
+  }
+
+  // Live Store Search
+  const searchInput = document.getElementById("poi-search");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderMapLayers();
+      renderLeaderboard();
+    });
+  }
+
+  // Dark / Light Theme Toggle
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  if (themeBtn) {
+    const savedTheme = localStorage.getItem("geopulse_theme");
+    if (savedTheme === "dark") {
+      document.body.classList.add("dark-theme");
+      themeBtn.textContent = "☀️ Light";
+    }
+    themeBtn.addEventListener("click", () => {
+      const isDark = document.body.classList.toggle("dark-theme");
+      themeBtn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+      localStorage.setItem("geopulse_theme", isDark ? "dark" : "light");
+    });
   }
 
   // City Switcher (FastAPI /api/dashboard/{city} with offline fallback)

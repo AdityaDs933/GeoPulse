@@ -64,6 +64,7 @@
               </select>
             </label>
             <span class="live-badge" id="api-status-badge"><span class="pulse"></span> FASTAPI LIVE</span>
+            <button class="btn btn-outline" type="button" id="theme-toggle-btn" aria-label="Toggle dark mode">🌙 Dark</button>
             <button class="btn btn-primary" type="button" id="export-executive-btn">Export Executive Summary</button>
           </div>
         </header>
@@ -232,32 +233,48 @@
             </article>
           </section>
 
-          <!-- Leaderboard Table -->
-          <section class="card" id="leaderboard-section">
-            <div class="card-header">
-              <div>
-                <h2>Retail Site Suitability Leaderboard</h2>
-                <p class="card-sub">Click any row to inspect the store on the map and view its SHAP driver breakdown.</p>
+          <!-- Leaderboard & SHAP Inspector -->
+          <section class="leaderboard-grid" id="leaderboard-section">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Retail Site Suitability Leaderboard</h2>
+                  <p class="card-sub">Click any row to zoom the map and inspect its SHAP driver breakdown.</p>
+                </div>
+                <input type="search" id="poi-search" class="search-input" placeholder="Search store, brand, category..." aria-label="Search retail POIs">
+              </div>
+              <div class="table-wrap">
+                <table class="leaderboard-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Retail POI</th>
+                      <th>Category</th>
+                      <th>Footfall</th>
+                      <th>DPI (Shoppers)</th>
+                      <th>Mean Dwell</th>
+                      <th>Volatility (FVI)</th>
+                      <th>Suitability Score</th>
+                      <th>Primary SHAP Driver</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaderboard-body"></tbody>
+                </table>
               </div>
             </div>
-            <div class="table-wrap">
-              <table class="leaderboard-table">
-                <thead>
-                  <tr>
-                    <th>Rank</th>
-                    <th>Retail POI</th>
-                    <th>Category</th>
-                    <th>Footfall</th>
-                    <th>DPI (Shoppers)</th>
-                    <th>Mean Dwell</th>
-                    <th>Volatility (FVI)</th>
-                    <th>Suitability Score</th>
-                    <th>Primary SHAP Driver</th>
-                  </tr>
-                </thead>
-                <tbody id="leaderboard-body"></tbody>
-              </table>
-            </div>
+
+            <aside class="card shap-inspector-card" id="shap-inspector-card" aria-label="Store SHAP Inspector">
+              <div class="card-header">
+                <div>
+                  <h2>SHAP Store Inspector</h2>
+                  <p class="card-sub" id="inspector-subtitle">Select a store to view local explainability</p>
+                </div>
+                <span class="score-pill" id="inspector-score">--</span>
+              </div>
+              <div class="inspector-meta" id="inspector-meta"></div>
+              <h3 class="inspector-section-title">Top Local SHAP Score Drivers</h3>
+              <div class="shap-bars" id="inspector-shap-bars"></div>
+            </aside>
           </section>
         </div>
       </main>
