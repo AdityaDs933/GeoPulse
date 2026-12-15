@@ -409,7 +409,96 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCharts();
     renderPresets();
     renderBenchmark();
+    renderStaffingPlanner();
   }
+
+  async function renderStaffingPlanner() {
+    const summaryEl = document.getElementById("planner-summary");
+    const stripEl = document.getElementById("planner-strip");
+    if (!summaryEl || !stripEl) return;
+
+    const isWeekend = document.getElementById("planner-day-type").value === "weekend";
+    const baseStaff = Math.max(1, Math.min(50, Number(document.getElementById("planner-base-staff").value) || 4));
+
+    let plan;
+    try {
+      const resp = await fetch("/api/forecast/next24h", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city_key: currentCityKey, is_weekend: isWeekend, base_staff: baseStaff }),
+      });
+      if (resp.ok) {
+        plan = await resp.json();
+      } else {
+        throw new Error("Forecast API unavailable");
+      }
+    } catch {
+      const hours = DATA.diurnal_curve.hours;
+      const series = isWeekend ? DATA.diurnal_curve.weekend_avg : DATA.diurnal_curve.weekday_avg;
+      const maxVal = Math.max(...series, 1);
+      const schedule = hours.map((h, i) => {
+        const val = series[i];
+        const r = val / maxVal;
+        const tier = r >= 0.7 ? "Peak Surge" : r >= 0.35 ? "Moderate" : "Off-Peak";
+        const staff = r >= 0.7 ? Math.ceil(baseStaff * 1.5) : r >= 0.35 ? baseStaff : Math.max(1, Math.floor(baseStaff * 0.5));
+        return { hour: h, predicted_pings: val, demand_tier: tier, recommended_staff: staff };
+      });
+      const peakIdx = series.indexOf(Math.max(...series));
+      plan = {
+        day_type: isWeekend ? "Weekend" : "Weekday",
+        total_predicted_pings: Number(series.reduce((a, b) => a + b, 0).toFixed(1)),
+        peak_hour: hours[peakIdx],
+        peak_staff_required: Math.max(...schedule.map((s) => s.recommended_staff)),
+        schedule,
+      };
+    }
+
+    summaryEl.innerHTML = `
+      <div><span>Day Profile:</span> <strong>${plan.day_type}</strong></div>
+      <div><span>Predicted 24h Traffic:</span> <strong>${plan.total_predicted_pings} pings</strong></div>
+      <div><span>Peak Surge Hour:</span> <strong>${plan.peak_hour}</strong></div>
+      <div><span>Peak Staff Needed:</span> <strong>${plan.peak_staff_required} associates</strong></div>
+    `;
+
+    stripEl.innerHTML = plan.schedule
+      .map((s) => {
+        const cls = s.demand_tier === "Peak Surge" ? "tier-peak" : s.demand_tier === "Moderate" ? "tier-mod" : "";
+        return `
+          <div class="planner-slot ${cls}" title="${s.demand_tier}: ${s.predicted_pings} pings">
+            <span>${s.hour}</span>
+            <strong>${s.recommended_staff} staff</strong>
+            <span>${s.predicted_pings}p</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  document.getElementById("planner-day-type")?.addEventListener("change", renderStaffingPlanner);
+  document.getElementById("planner-base-staff")?.addEventListener("input", renderStaffingPlanner);
+
+  // 1-Click Leaderboard CSV Export
+  document.getElementById("export-csv-btn")?.addEventListener("click", () => {
+    const rows = getFilteredPois();
+    const headers = ["Rank", "POI_ID", "Name", "Category", "Brand", "Footfall", "DPI", "Mean_Dwell_Min", "Volatility_FVI", "Suitability_Score"];
+    const csvLines = [headers.join(",")];
+    rows.forEach((p, idx) => {
+      const safeName = `"${String(p.name).replace(/"/g, '""')}"`;
+      csvLines.push([
+        idx + 1, p.poi_id, safeName, p.category, `"${p.brand}"`,
+        p.total_pings, p.dpi, p.mean_dwell_minutes, p.footfall_volatility_index, p.suitability_score
+      ].join(","));
+    });
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `geopulse-leaderboard-${currentCityKey}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   // Live Store Search
   const searchInput = document.getElementById("poi-search");

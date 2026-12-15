@@ -233,6 +233,31 @@
             </article>
           </section>
 
+          <!-- Sprint Day 2: 24-Hour Staffing & Demand Planner -->
+          <section class="card" id="staffing-planner-section">
+            <div class="card-header">
+              <div>
+                <h2>24-Hour Demand &amp; Shift Staffing Planner</h2>
+                <p class="card-sub">AI-calibrated hourly footfall projection and dynamic floor-staffing allocation.</p>
+              </div>
+              <div class="planner-controls">
+                <label class="planner-label">
+                  Day Type:
+                  <select id="planner-day-type" class="city-select">
+                    <option value="weekday">Weekday</option>
+                    <option value="weekend">Weekend (1.41x Surge)</option>
+                  </select>
+                </label>
+                <label class="planner-label">
+                  Base Staff:
+                  <input type="number" id="planner-base-staff" class="staff-input" value="4" min="1" max="50">
+                </label>
+              </div>
+            </div>
+            <div class="planner-summary" id="planner-summary"></div>
+            <div class="planner-strip" id="planner-strip"></div>
+          </section>
+
           <!-- Leaderboard & SHAP Inspector -->
           <section class="leaderboard-grid" id="leaderboard-section">
             <div class="card">
@@ -241,7 +266,10 @@
                   <h2>Retail Site Suitability Leaderboard</h2>
                   <p class="card-sub">Click any row to zoom the map and inspect its SHAP driver breakdown.</p>
                 </div>
-                <input type="search" id="poi-search" class="search-input" placeholder="Search store, brand, category..." aria-label="Search retail POIs">
+                <div class="leaderboard-actions">
+                  <input type="search" id="poi-search" class="search-input" placeholder="Search store, brand, category..." aria-label="Search retail POIs">
+                  <button type="button" class="btn btn-outline" id="export-csv-btn">Export CSV</button>
+                </div>
               </div>
               <div class="table-wrap">
                 <table class="leaderboard-table">

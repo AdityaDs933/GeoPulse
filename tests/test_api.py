@@ -67,3 +67,16 @@ def test_api_benchmark_endpoint():
     for city in data["cities"]:
         assert city["total_footfall"] > 0
         assert 0.0 <= city["forecast_r2"] <= 1.0
+
+
+def test_api_forecast_next24h():
+    wd = client.post("/api/forecast/next24h", json={"city_key": "bengaluru", "is_weekend": False, "base_staff": 4})
+    we = client.post("/api/forecast/next24h", json={"city_key": "bengaluru", "is_weekend": True, "base_staff": 4})
+    assert wd.status_code == 200 and we.status_code == 200
+
+    wd_data = wd.json()
+    we_data = we.json()
+    assert len(wd_data["schedule"]) == 24
+    assert we_data["total_predicted_pings"] > wd_data["total_predicted_pings"]
+    assert wd_data["peak_staff_required"] == 6  # ceil(4 * 1.5)
+    assert all(s["demand_tier"] in {"Peak Surge", "Moderate", "Off-Peak"} for s in wd_data["schedule"])

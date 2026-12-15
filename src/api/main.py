@@ -63,6 +63,28 @@ class SimulateResponse(BaseModel):
     model_used: str
 
 
+class ForecastRequest(BaseModel):
+    city_key: str = Field(default="bengaluru")
+    is_weekend: bool = Field(default=False)
+    base_staff: int = Field(default=4, ge=1, le=50)
+
+
+class HourlyStaffSlot(BaseModel):
+    hour: str
+    predicted_pings: float
+    demand_tier: str
+    recommended_staff: int
+
+
+class ForecastResponse(BaseModel):
+    city_key: str
+    day_type: str
+    total_predicted_pings: float
+    peak_hour: str
+    peak_staff_required: int
+    schedule: List[HourlyStaffSlot]
+
+
 @lru_cache(maxsize=8)
 def _load_city_payload(city_key: str) -> Dict[str, Any]:
     city_file = CITIES_DIR / f"{city_key.lower()}_dashboard.json"
@@ -204,6 +226,49 @@ def simulate_store_placement(req: SimulateRequest) -> SimulateResponse:
         all_nearby_stores=all_nearby,
         cannibalization_risk=risk_level,
         model_used=m["model_name"],
+    )
+
+
+@app.post("/api/forecast/next24h", response_model=ForecastResponse)
+def forecast_next_24h(req: ForecastRequest) -> ForecastResponse:
+    """Generate a 24-hour footfall demand and shift-staffing schedule."""
+    payload = _load_city_payload(req.city_key)
+    diurnal = payload["diurnal_curve"]
+    hours = diurnal["hours"]
+    series = diurnal["weekend_avg"] if req.is_weekend else diurnal["weekday_avg"]
+
+    max_val = max(series) if series else 1.0
+    schedule: List[HourlyStaffSlot] = []
+
+    for h_label, val in zip(hours, series):
+        ratio = val / max(1e-6, max_val)
+        if ratio >= 0.70:
+            tier = "Peak Surge"
+            staff = math.ceil(req.base_staff * 1.5)
+        elif ratio >= 0.35:
+            tier = "Moderate"
+            staff = req.base_staff
+        else:
+            tier = "Off-Peak"
+            staff = max(1, math.floor(req.base_staff * 0.5))
+
+        schedule.append(
+            HourlyStaffSlot(
+                hour=h_label,
+                predicted_pings=round(float(val), 1),
+                demand_tier=tier,
+                recommended_staff=staff,
+            )
+        )
+
+    peak_idx = max(range(len(series)), key=lambda i: series[i]) if series else 0
+    return ForecastResponse(
+        city_key=req.city_key,
+        day_type="Weekend" if req.is_weekend else "Weekday",
+        total_predicted_pings=round(float(sum(series)), 1),
+        peak_hour=hours[peak_idx],
+        peak_staff_required=max(s.recommended_staff for s in schedule),
+        schedule=schedule,
     )
 
 
