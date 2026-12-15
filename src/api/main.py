@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from src.config import ROOT_DIR, load_config
 from src.features.spatial_grid import haversine_distance
+from src.models.drift_monitor import compute_city_drift_report
 
 CITIES_DIR = ROOT_DIR / "data" / "processed" / "cities"
 
@@ -270,6 +271,13 @@ def forecast_next_24h(req: ForecastRequest) -> ForecastResponse:
         peak_staff_required=max(s.recommended_staff for s in schedule),
         schedule=schedule,
     )
+
+
+@app.get("/api/monitoring/health")
+def get_model_drift_health(city_key: str = "bengaluru") -> Dict[str, Any]:
+    """MLOps endpoint returning feature drift diagnostics and model readiness."""
+    payload = _load_city_payload(city_key)
+    return compute_city_drift_report(city_key, payload)
 
 
 # Mount static frontend last so /api/* routes take priority

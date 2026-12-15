@@ -80,3 +80,12 @@ def test_api_forecast_next24h():
     assert we_data["total_predicted_pings"] > wd_data["total_predicted_pings"]
     assert wd_data["peak_staff_required"] == 6  # ceil(4 * 1.5)
     assert all(s["demand_tier"] in {"Peak Surge", "Moderate", "Off-Peak"} for s in wd_data["schedule"])
+
+
+def test_api_monitoring_health():
+    resp = client.get("/api/monitoring/health?city_key=bengaluru")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["city_key"] == "bengaluru"
+    assert data["overall_status"] in {"HEALTHY", "MODERATE_DRIFT", "HIGH_DRIFT"}
+    assert len(data["features"]) >= 4
